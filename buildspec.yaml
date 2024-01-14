@@ -2,7 +2,7 @@ version: 0.2
 phases:
   install:
     runtime-versions:
-      python: 3.12
+      python: 3.8
     commands:
       - echo Nothing to do in the pre_build phase...
       # - echo "Installing dependencies..."
