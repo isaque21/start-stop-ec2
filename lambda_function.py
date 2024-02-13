@@ -1,4 +1,4 @@
-# Start/Stop EC2 periodically
+# Start/Stop EC2 periodically and Enable/Disable CloudWatch alarms.
 
 #This function allows you to create startup/stop routines for EC2 Instances on different days and times.
 
@@ -90,10 +90,11 @@ def lambda_handler(event, context):
                 for instance in instances['Instances']:
 
                     instance_id = instance['InstanceId']
+                    instance_state = instance['State']
                     instance_tags = instance['Tags']
                    
                     print(f'----------------------------------------')
-                    print(f'Checking instance: {instance_id}')
+                    print(f'Checking instance: {instance_id} in {region}.')
                     
                     period = []
                     i = 0
@@ -137,8 +138,11 @@ def lambda_handler(event, context):
                                                 
                                                 if tag['Value'].strip() == current_time_local:
                                                     print(f'{instance_id} is on the Stop time')
-                                                    stopInstances.append(instance_id)
-                                                    
+
+                                                    if instance_state == 'running':
+                                                        stopInstances.append(instance_id)
+                                                    else:
+                                                        print(f'The instance {instance_id} was not added to the stop list because its state is: {instance_state}.')    
                                             else:
                                                 print(f'{current_day} is not on Stop Period-{period[j]}')
                                     else:
@@ -146,10 +150,15 @@ def lambda_handler(event, context):
                                         # Checks if the period has a sigle day
                                         if current_day == day[0]:
                                             print(f'{current_day} is on Stop Period-{period[j]}')
+
                                             if tag['Value'].strip() == current_time_local:
                                                 print(f'{instance_id} is on the Stop time')
-                                                stopInstances.append(instance_id)
-                    
+
+                                                if instance_state == 'running':
+                                                    stopInstances.append(instance_id)
+                                                else:
+                                                    print(f'The instance {instance_id} was not added to the stop list because its state is: {instance_state}.')    
+                                            
                             # Add instance in array to start
                             for tag in instance_tags:
                                 if tag['Key'].strip() == 'ScheduleStart-' + str(period[j]):
@@ -163,23 +172,33 @@ def lambda_handler(event, context):
                                             
                                             if tag['Value'].strip() == current_time_local:
                                                 print(f'{instance_id} is on the Start time')
-                                                startInstances.append(instance_id)
-                                                    
+
+                                                if instance_state == 'running':
+                                                    startInstances.append(instance_id)
+                                                else:
+                                                    print(f'The instance {instance_id} was not added to the start list because its state is: {instance_state}.')   
                                         else:
                                             print(f'{current_day} is not on Start Period-{period[j]}')
                                     else:
-    
                                         # Checks if the period has a sigle day
                                         if current_day == day[0]:
                                             print(f'{current_day} is on Start Period-{period[j]}')
+
                                             if tag['Value'].strip() == current_time_local:
                                                 print(f'{instance_id} is on the Start time')
-                                                startInstances.append(instance_id)
+
+                                                if instance_state == 'running':
+                                                    startInstances.append(instance_id)
+                                                else:
+                                                    print(f'The instance {instance_id} was not added to the start list because its state is: {instance_state}.')
                             j = j+1
             
         # shut down all instances tagged to stop. 
         if len(stopInstances) > 0:
             print(f'----------------------------------------')
+            if ALARMS_MANAGER == 'True':
+                for inst in stopInstances:
+                    manage_alarms(alarms, inst, 'disable', cloudwatch)
             try:
                 # perform the shutdown
                 stop = ec2.stop_instances(InstanceIds=stopInstances)
@@ -187,9 +206,9 @@ def lambda_handler(event, context):
             except Exception as e:
                 print(f'[Cannot start instance!] {e}')
             
-            if ALARMS_MANAGER == 'True':
-                for inst in stopInstances:
-                    manage_alarms(alarms, inst, 'disable', cloudwatch)
+                if ALARMS_MANAGER == 'True':
+                    for inst in stopInstances:
+                        manage_alarms(alarms, inst, 'enable', cloudwatch)
         else:
             print(f'----------------------------------------')
             print(f'No instances to shutdown in {region}.')
@@ -197,6 +216,9 @@ def lambda_handler(event, context):
         # start instances tagged to start. 
         if len(startInstances) > 0:
             print(f'----------------------------------------')
+            if ALARMS_MANAGER == 'True':
+                for inst in startInstances:
+                    manage_alarms(alarms, inst, 'enable', cloudwatch)
             try:
                 # perform the start
                 start = ec2.start_instances(InstanceIds=startInstances)
@@ -205,9 +227,9 @@ def lambda_handler(event, context):
             except Exception as e:
                 print(f'[Cannot start instance!] {e}')
 
-            if ALARMS_MANAGER == 'True':
-                for inst in startInstances:
-                    manage_alarms(alarms, inst, 'enable', cloudwatch)
+                if ALARMS_MANAGER == 'True':
+                    for inst in startInstances:
+                        manage_alarms(alarms, inst, 'enable', cloudwatch)
         else:
             print(f'----------------------------------------')
             print(f'No instances to start in {region}.')
