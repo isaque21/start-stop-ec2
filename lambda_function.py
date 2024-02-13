@@ -1,3 +1,7 @@
+# Start/Stop EC2 periodically
+
+#This function allows you to create startup/stop routines for EC2 Instances on different days and times.
+
 import boto3
 import os
 from datetime import datetime, timedelta
@@ -20,34 +24,20 @@ DAYS = [
     'Saturday'
 ]
 
-def manage_alarms(instanceId, action, cloudwatch):
-    
-    # List metrics through the pagination interface
-    paginator = cloudwatch.get_paginator('list_metrics')
-    # print(f'Instance: {instanceId}')
-    
-    for metrics in paginator.paginate(Dimensions=[{'Name': 'InstanceId','Value': instanceId}]):
-        for metric in metrics['Metrics']:
-            # print(f'Metric: {metric}')
-            
-            alarms = cloudwatch.describe_alarms_for_metric(
-            MetricName = metric['MetricName'],
-            Namespace = metric['Namespace'],
-            Dimensions = metric['Dimensions']
-            )
-            
-            if alarms['MetricAlarms']:
-                for alarm in alarms['MetricAlarms']:
-                    alarmName = alarm['AlarmName']
-                    
-                    # print(f'Alarm: {alarmName}')
-                
-                    if action == 'disable':
-                        cloudwatch.disable_alarm_actions(AlarmNames=[alarmName])
-                        print(f'Alarm {alarmName} is disabled!')
-                    elif action == 'enable':
-                        cloudwatch.enable_alarm_actions(AlarmNames=[alarmName])
-                        print(f'Alarm {alarmName} is enabled!')
+def manage_alarms(list_alarms, instance_id, action, cloudwatch):
+    print(f'----------------------------------------')
+    print(f'Checking alarms for {instance_id}.')
+    for alarms in list_alarms:
+        for dimensions in alarms['Dimensions']:
+
+            if dimensions['Name'] == 'InstanceId' and dimensions['Value'] == instance_id:
+        
+                if action == 'disable':
+                    cloudwatch.disable_alarm_actions(AlarmNames=[alarms['AlarmName']])
+                    print(f"Alarm {alarms['AlarmName']} is disabled!")
+                elif action == 'enable':
+                    cloudwatch.enable_alarm_actions(AlarmNames=[alarms['AlarmName']])
+                    print(f"Alarm {alarms['AlarmName']} is enabled!")
 
 def lambda_handler(event, context):
 
@@ -72,14 +62,21 @@ def lambda_handler(event, context):
     # Iterate over each region
     for region in AWS_REGIONS:
 
-        stopInstances = []   
-        startInstances = []
-
         # Define EC2 client connection
         ec2 = boto3.client('ec2', region_name=region)
 
         # Define CloudWatch client connection
         cloudwatch = boto3.client('cloudwatch', region_name=region)
+
+        # Set empty lists
+        alarms = []
+        stopInstances = []   
+        startInstances = []
+
+        # Get all account alarms
+        all_alarms = cloudwatch.describe_alarms()
+        for metric_alarms in all_alarms['MetricAlarms']:
+            alarms.append(metric_alarms)
 
         # Search all the instances which contains scheduled filter 
         reservations = ec2.describe_instances(Filters=filters)
@@ -190,9 +187,9 @@ def lambda_handler(event, context):
             except Exception as e:
                 print(f'[Cannot start instance!] {e}')
             
-            if ALARMS_MANAGER:
+            if ALARMS_MANAGER == 'True':
                 for inst in stopInstances:
-                    manage_alarms(inst, 'disable', cloudwatch)
+                    manage_alarms(alarms, inst, 'disable', cloudwatch)
         else:
             print(f'----------------------------------------')
             print(f'No instances to shutdown in {region}.')
@@ -208,9 +205,9 @@ def lambda_handler(event, context):
             except Exception as e:
                 print(f'[Cannot start instance!] {e}')
 
-            if ALARMS_MANAGER:
+            if ALARMS_MANAGER == 'True':
                 for inst in startInstances:
-                    manage_alarms(inst, 'enable', cloudwatch)
+                    manage_alarms(alarms, inst, 'enable', cloudwatch)
         else:
             print(f'----------------------------------------')
             print(f'No instances to start in {region}.')
