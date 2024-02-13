@@ -91,10 +91,8 @@ def lambda_handler(event, context):
 
                     instance_id = instance['InstanceId']
                     instance_tags = instance['Tags']
+                    instance_state = instance['State']['Name']
 
-                    for state in instance['State']:
-                        instance_state = state['Name']
-                        
                     print(f'----------------------------------------')
                     print(f'Checking instance: {instance_id} in {region}.')
                     
