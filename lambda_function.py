@@ -173,7 +173,7 @@ def lambda_handler(event, context):
                                             if tag['Value'].strip() == current_time_local:
                                                 print(f'{instance_id} is on the Start time')
 
-                                                if instance_state == 'running':
+                                                if instance_state == 'stopped':
                                                     startInstances.append(instance_id)
                                                 else:
                                                     print(f'The instance {instance_id} was not added to the start list because its state is: {instance_state}.')   
@@ -187,7 +187,7 @@ def lambda_handler(event, context):
                                             if tag['Value'].strip() == current_time_local:
                                                 print(f'{instance_id} is on the Start time')
 
-                                                if instance_state == 'running':
+                                                if instance_state == 'stopped':
                                                     startInstances.append(instance_id)
                                                 else:
                                                     print(f'The instance {instance_id} was not added to the start list because its state is: {instance_state}.')
