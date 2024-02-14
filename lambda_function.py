@@ -202,7 +202,9 @@ def lambda_handler(event, context):
             try:
                 # perform the shutdown
                 stop = ec2.stop_instances(InstanceIds=stopInstances)
+                print(f'----------------------------------------')
                 print(stop)
+
             except Exception as e:
                 print(f'[Cannot start instance!] {e}')
             
@@ -222,6 +224,7 @@ def lambda_handler(event, context):
             try:
                 # perform the start
                 start = ec2.start_instances(InstanceIds=startInstances)
+                print(f'----------------------------------------')
                 print(start)
  
             except Exception as e:
