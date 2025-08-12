@@ -61,7 +61,7 @@ The value should be as a comma-separated list of AWS regions (for example: us-ea
     ScheduleStart-2 : 09:00
 
     Period-3        : Sunday
-=======
+
 # Start/Stop EC2 periodically
 
 This function allows you to create startup/stop routines for EC2 Instances on different days and times.
