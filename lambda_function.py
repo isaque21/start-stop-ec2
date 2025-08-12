@@ -1,6 +1,6 @@
 # Start/Stop EC2 periodically and Enable/Disable CloudWatch alarms.
 
-#This function allows you to create startup/stop routines for EC2 Instances on different days and times.
+# This function allows you to create startup/stop routines for EC2 Instances on different days and times.
 
 import boto3
 import botocore
