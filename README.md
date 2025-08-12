@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Start/Stop EC2 periodically
 
 This function allows you to create startup/stop routines for EC2 Instances on different days and times.
@@ -126,5 +125,4 @@ The value should be as a comma-separated list of AWS regions (for example: us-ea
     ScheduleStart-2 : 09:00
 
     Period-3        : Sunday
->>>>>>> 4b18ecf64cbfa6d5d256952600f9ed0f8b9bbbc1
     ScheduleStop-3  : 02:00
